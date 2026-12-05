@@ -12,6 +12,8 @@ services:
     build:
       context: ./app
       dockerfile: Dockerfile
+    # Imagen etiquetada por build (IMAGE_TAG = número de build en Jenkins)
+    image: microservicios-app:${IMAGE_TAG:-latest}
     container_name: app_service
     restart: unless-stopped
     ports:
@@ -34,10 +36,15 @@ services:
 
   # ----------------------------------------------------------------------------
   # Contenedor 2: Servicio de Base de Datos (PostgreSQL)
-  # Imagen oficial con versión fija y volumen persistente (Requisito 3)
+  # Imagen propia construida sobre la oficial postgres:16-alpine (versión fija),
+  # con el esquema inicial incluido, y volumen persistente (Requisito 3)
   # ----------------------------------------------------------------------------
   db:
-    image: postgres:16-alpine
+    build:
+      context: ./db
+      dockerfile: Dockerfile
+    # Imagen etiquetada por build (IMAGE_TAG = número de build en Jenkins)
+    image: microservicios-db:${IMAGE_TAG:-latest}
     container_name: db_service
     restart: unless-stopped
     environment:

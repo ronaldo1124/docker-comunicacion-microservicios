@@ -205,6 +205,16 @@
     </footer>
 
     <script>
+        // Escapa texto antes de insertarlo como HTML (evita XSS almacenado)
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         async function loadItems() {
             try {
                 const res = await fetch('/api/items');
@@ -216,11 +226,11 @@
                     totalSpan.innerText = data.total;
                     tbody.innerHTML = data.datos.map(item => `
                         <tr class="hover:bg-slate-800/40 transition">
-                            <td class="p-3 font-mono text-blue-400 font-bold">#${item.id}</td>
-                            <td class="p-3 font-semibold text-slate-200">${item.titulo}</td>
-                            <td class="p-3 text-slate-300">${item.descripcion}</td>
-                            <td class="p-3 font-mono text-slate-400">${item.host_origen || 'app'}</td>
-                            <td class="p-3 text-slate-400">${item.creado_en}</td>
+                            <td class="p-3 font-mono text-blue-400 font-bold">#${escapeHtml(item.id)}</td>
+                            <td class="p-3 font-semibold text-slate-200">${escapeHtml(item.titulo)}</td>
+                            <td class="p-3 text-slate-300">${escapeHtml(item.descripcion)}</td>
+                            <td class="p-3 font-mono text-slate-400">${escapeHtml(item.host_origen || 'app')}</td>
+                            <td class="p-3 text-slate-400">${escapeHtml(item.creado_en)}</td>
                         </tr>
                     `).join('');
                 } else {
@@ -236,7 +246,7 @@
             } catch (err) {
                 console.error(err);
                 document.getElementById('itemsTableBody').innerHTML = `
-                    <tr><td colspan="5" class="p-6 text-center text-rose-400 font-medium">Error al comunicar con el contenedor de datos: ${err.message}</td></tr>
+                    <tr><td colspan="5" class="p-6 text-center text-rose-400 font-medium">Error al comunicar con el contenedor de datos: ${escapeHtml(err.message)}</td></tr>
                 `;
             }
         }
@@ -261,7 +271,7 @@
 
                 if (res.ok) {
                     alertBox.className = "p-3 rounded-lg text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20";
-                    alertBox.innerHTML = `<strong>Éxito (Ida y Vuelta):</strong> ${result.mensaje} [ID asignado en PostgreSQL: #${result.registro_guardado.id}]`;
+                    alertBox.innerHTML = `<strong>Éxito (Ida y Vuelta):</strong> ${escapeHtml(result.mensaje)} [ID asignado en PostgreSQL: #${escapeHtml(result.registro_guardado.id)}]`;
                     alertBox.classList.remove('hidden');
                     document.getElementById('itemForm').reset();
                     loadItems();
@@ -270,7 +280,7 @@
                 }
             } catch (err) {
                 alertBox.className = "p-3 rounded-lg text-xs font-medium bg-rose-500/10 text-rose-300 border border-rose-500/20";
-                alertBox.innerHTML = `<strong>Fallo en la comunicación:</strong> ${err.message}`;
+                alertBox.innerHTML = `<strong>Fallo en la comunicación:</strong> ${escapeHtml(err.message)}`;
                 alertBox.classList.remove('hidden');
             } finally {
                 btn.disabled = false;

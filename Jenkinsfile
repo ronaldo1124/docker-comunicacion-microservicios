@@ -16,7 +16,8 @@ pipeline {
     // Manejo de variables de entorno y credenciales seguras
     environment {
         // Credencial administrada de forma segura mediante Jenkins Credentials Plugin
-        // Enmascarada automáticamente (****) en los logs de consola
+        // Enmascarada automáticamente (****) en los logs de consola.
+        // Si la credencial no existe, Jenkins detiene el build en este punto.
         DB_PASSWORD = credentials('DB_PASSWORD')
         DB_HOST = 'db'
         DB_PORT = '5432'
@@ -24,6 +25,8 @@ pipeline {
         DB_NAME = 'proyectodb'
         DB_USER = 'postgres_user'
         APP_PORT = '5000'
+        // Etiqueta de las imágenes: una por cada ejecución del pipeline
+        IMAGE_TAG = "${env.BUILD_NUMBER}"
     }
 
     stages {
@@ -53,26 +56,28 @@ pipeline {
                 echo ' [ETAPA 2] Configuración de Entorno y Validación'
                 echo '=================================================='
                 sh '''
-                    echo "[INFO] Generando archivo .env a partir de .env.example..."
-                    cp .env.example .env
-
-                    # Inyección segura de la credencial DB_PASSWORD
-                    if [ -n "$DB_PASSWORD" ]; then
-                        echo "[INFO] Inyectando credencial secreta DB_PASSWORD en .env..."
-                        sed -i "s/DB_PASSWORD=.*/DB_PASSWORD=$DB_PASSWORD/" .env
-                    else
-                        echo "[WARN] DB_PASSWORD no detectada; usando credencial de fallback segura para CI..."
-                        sed -i "s/DB_PASSWORD=.*/DB_PASSWORD=ci_testing_pass_2026/" .env
+                    # Sin contraseña de respaldo: si la credencial llega vacía, el build falla.
+                    if [ -z "$DB_PASSWORD" ]; then
+                        echo "[ERROR] La credencial DB_PASSWORD no está configurada en Jenkins."
+                        exit 1
                     fi
 
+                    echo "[INFO] Generando archivo .env a partir de .env.example..."
+                    grep -v -e '^DB_PASSWORD=' -e '^IMAGE_TAG=' .env.example > .env
+                    printf "DB_PASSWORD='%s'\\n" "$DB_PASSWORD" >> .env
+                    printf "IMAGE_TAG=%s\\n" "$IMAGE_TAG" >> .env
+                    echo "[INFO] Credencial DB_PASSWORD inyectada en .env (valor enmascarado)."
+                    echo "[INFO] Etiqueta de imágenes para este build: $IMAGE_TAG"
+
                     echo "[INFO] Validando sintaxis y modelo de docker-compose.yml..."
-                    docker compose config
+                    docker compose config --quiet
+                    echo "[OK] docker-compose.yml válido."
                 '''
             }
         }
 
         // ----------------------------------------------------------------------
-        // Etapa 3: Construcción de Imágenes Docker (Build)
+        // Etapa 3: Construcción de las dos imágenes Docker (Build)
         // ----------------------------------------------------------------------
         stage('Build') {
             steps {
@@ -80,9 +85,16 @@ pipeline {
                 echo ' [ETAPA 3] Construcción de Imágenes Docker (Build)'
                 echo '=================================================='
                 sh '''
-                    echo "[INFO] Construyendo imágenes de los microservicios sin caché..."
-                    docker compose build --no-cache
-                    echo "[OK] Imágenes construidas exitosamente."
+                    echo "[INFO] Construyendo imágenes de app y db sin caché (tag: $IMAGE_TAG)..."
+                    docker compose build --no-cache app db
+
+                    echo "[INFO] Imágenes generadas en este build:"
+                    docker image ls --filter "reference=microservicios-app:$IMAGE_TAG" \
+                                    --filter "reference=microservicios-db:$IMAGE_TAG"
+
+                    docker image inspect "microservicios-app:$IMAGE_TAG" > /dev/null
+                    docker image inspect "microservicios-db:$IMAGE_TAG" > /dev/null
+                    echo "[OK] Imágenes microservicios-app:$IMAGE_TAG y microservicios-db:$IMAGE_TAG construidas."
                 '''
             }
         }
@@ -101,11 +113,15 @@ pipeline {
 
                     echo "[INFO] Esperando estado saludable (healthy) de db_service (pg_isready)..."
                     for i in $(seq 1 30); do
-                        STATUS=$(docker inspect --format='{{json .State.Health.Status}}' db_service 2>/dev/null || echo '"starting"')
+                        STATUS=$(docker inspect --format='{{.State.Health.Status}}' db_service 2>/dev/null || echo "starting")
                         echo "Intento $i/30: Estado del contenedor 'db': $STATUS"
-                        if [ "$STATUS" = '"healthy"' ]; then
+                        if [ "$STATUS" = "healthy" ]; then
                             echo "[OK] Contenedor PostgreSQL 16 listo y saludable."
                             break
+                        fi
+                        if [ "$i" -eq 30 ]; then
+                            echo "[ERROR] El contenedor 'db' no alcanzó el estado healthy."
+                            exit 1
                         fi
                         sleep 2
                     done
@@ -139,23 +155,27 @@ pipeline {
                 echo '>>> 2. Verificación de Comunicación por Nombre de Servicio "db" <<<'
                 sh '''
                     echo "[INFO] Esperando disponibilidad de la API Flask en http://localhost:5000..."
-                    for i in $(seq 1 20); do
-                        if docker compose exec -T app curl -s -f http://localhost:5000/api/health >/dev/null 2>&1; then
+                    for i in $(seq 1 30); do
+                        if docker compose exec -T app curl -s -f http://localhost:5000/api/health > /dev/null; then
                             echo "[OK] API Flask en línea y respondiendo."
                             break
                         fi
-                        sleep 1
+                        if [ "$i" -eq 30 ]; then
+                            echo "[ERROR] La API Flask no respondió a tiempo."
+                            exit 1
+                        fi
+                        sleep 2
                     done
 
                     echo "[INFO] Consultando endpoint de diagnóstico /api/health..."
                     HEALTH=$(docker compose exec -T app curl -s http://localhost:5000/api/health)
-                    echo "$HEALTH"
+                    echo "$HEALTH" | jq .
 
                     # Validar resolución DNS y nombre de servicio 'db'
-                    SERVICE_CFG=$(docker compose exec -T app python -c "import json; d=json.loads('''$HEALTH'''); print(d['comunicacion_contenedor_destino']['servicio_configurado'])")
-                    IP_RES=$(docker compose exec -T app python -c "import json; d=json.loads('''$HEALTH'''); print(d['comunicacion_contenedor_destino']['ip_resuelta_por_dns'])")
-                    REQ_NAME=$(docker compose exec -T app python -c "import json; d=json.loads('''$HEALTH'''); print(d['verificacion_requisitos']['usa_nombre_servicio'])")
-                    REQ_NO_LOCAL=$(docker compose exec -T app python -c "import json; d=json.loads('''$HEALTH'''); print(d['verificacion_requisitos']['no_usa_localhost'])")
+                    SERVICE_CFG=$(echo "$HEALTH" | jq -r '.comunicacion_contenedor_destino.servicio_configurado')
+                    IP_RES=$(echo "$HEALTH" | jq -r '.comunicacion_contenedor_destino.ip_resuelta_por_dns')
+                    REQ_NAME=$(echo "$HEALTH" | jq -r '.verificacion_requisitos.usa_nombre_servicio')
+                    REQ_NO_LOCAL=$(echo "$HEALTH" | jq -r '.verificacion_requisitos.no_usa_localhost')
 
                     echo "[INFO] Servicio configurado: $SERVICE_CFG"
                     echo "[INFO] IP resuelta por DNS: $IP_RES"
@@ -164,7 +184,7 @@ pipeline {
                         echo "[ERROR] El servicio configurado no es 'db'"
                         exit 1
                     fi
-                    if [ "$REQ_NAME" != "True" ] || [ "$REQ_NO_LOCAL" != "True" ]; then
+                    if [ "$REQ_NAME" != "true" ] || [ "$REQ_NO_LOCAL" != "true" ]; then
                         echo "[ERROR] Falló la verificación de requisitos de comunicación inter-contenedor"
                         exit 1
                     fi
@@ -178,18 +198,24 @@ pipeline {
                     POST_RESP=$(docker compose exec -T app curl -s -X POST http://localhost:5000/api/items \
                         -H "Content-Type: application/json" \
                         -d '{"titulo": "Registro Jenkins CI/CD", "descripcion": "Validación de ida y vuelta en pipeline automatizado"}')
-                    echo "$POST_RESP"
+                    echo "$POST_RESP" | jq .
+
+                    NEW_ID=$(echo "$POST_RESP" | jq -r '.registro_guardado.id // empty')
+                    if [ -z "$NEW_ID" ]; then
+                        echo "[ERROR] La escritura en la base de datos no devolvió un registro"
+                        exit 1
+                    fi
 
                     echo "[INFO] Realizando operación de Lectura (GET /api/items)..."
                     GET_RESP=$(docker compose exec -T app curl -s http://localhost:5000/api/items)
-                    echo "$GET_RESP"
+                    echo "$GET_RESP" | jq .
 
-                    TOTAL=$(docker compose exec -T app python -c "import json; d=json.loads('''$GET_RESP'''); print(d['total'])")
+                    TOTAL=$(echo "$GET_RESP" | jq -r '.total // 0')
                     if [ "$TOTAL" -lt 1 ]; then
                         echo "[ERROR] No se encontraron registros persistidos en la base de datos"
                         exit 1
                     fi
-                    echo "[OK] Flujo de ida y vuelta completado con $TOTAL registros persistidos."
+                    echo "[OK] Flujo de ida y vuelta completado: registro #$NEW_ID escrito, $TOTAL registros leídos."
                 '''
             }
         }
@@ -206,6 +232,8 @@ pipeline {
             sh '''
                 echo "[INFO] Apagando y destruyendo contenedores y volúmenes de prueba..."
                 docker compose down -v || true
+                echo "[INFO] Imágenes etiquetadas que conserva el servidor:"
+                docker image ls --filter "reference=microservicios-*" || true
             '''
         }
         success {

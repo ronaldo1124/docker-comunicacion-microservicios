@@ -47,3 +47,6 @@ wheels/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Capturas de evidencia (van en el informe, no en el repositorio)
+evidencias/

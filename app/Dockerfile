@@ -19,6 +19,10 @@ WORKDIR /app
 # Crear usuario y grupo de sistema sin privilegios (Buenas prácticas de seguridad)
 RUN addgroup --system appgroup && adduser --system --group appuser
 
+# curl: usado por el healthcheck y por las pruebas de comunicación del pipeline
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 # Copiar primero el archivo de requerimientos (aprovechamiento de capa de caché)
 COPY requirements.txt .
 
@@ -37,6 +41,10 @@ USER appuser
 
 # Exponer el puerto configurado
 EXPOSE 5000
+
+# Verificación de salud del contenedor de la aplicación
+HEALTHCHECK --interval=10s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fs http://localhost:5000/api/health || exit 1
 
 # Comando de inicio del contenedor
 CMD ["python", "src/main.py"]

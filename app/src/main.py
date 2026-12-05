@@ -36,26 +36,39 @@ def get_db_connection(max_retries=5, delay=2):
             time.sleep(delay)
     return None
 
+SCHEMA_SQL = """
+    CREATE TABLE IF NOT EXISTS items (
+        id SERIAL PRIMARY KEY,
+        titulo VARCHAR(120) NOT NULL,
+        descripcion TEXT NOT NULL,
+        host_origen VARCHAR(80),
+        creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+"""
+_schema_ready = False
+
+def ensure_schema(conn):
+    """Crea la tabla 'items' si aún no existe (una sola vez por proceso)."""
+    global _schema_ready
+    if _schema_ready:
+        return
+    with conn.cursor() as cur:
+        cur.execute(SCHEMA_SQL)
+    conn.commit()
+    _schema_ready = True
+
 def init_db():
     """Inicializa la tabla de datos en el Contenedor 2 si no existe."""
+    conn = None
     try:
         conn = get_db_connection(max_retries=3, delay=1)
-        if conn:
-            with conn.cursor() as cur:
-                cur.execute("""
-                    CREATE TABLE IF NOT EXISTS items (
-                        id SERIAL PRIMARY KEY,
-                        titulo VARCHAR(120) NOT NULL,
-                        descripcion TEXT NOT NULL,
-                        host_origen VARCHAR(80),
-                        creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                    );
-                """)
-                conn.commit()
-            conn.close()
-            print("[INFO] Base de datos inicializada y tabla 'items' verificada.")
+        ensure_schema(conn)
+        print("[INFO] Base de datos inicializada y tabla 'items' verificada.")
     except Exception as e:
-        print(f"[WARN] No se pudo inicializar la BD de inmediato (iniciará en primera petición): {e}")
+        print(f"[WARN] No se pudo inicializar la BD de inmediato (se creará en la primera petición): {e}")
+    finally:
+        if conn:
+            conn.close()
 
 # Rutas de la Interfaz Web y Diagnóstico
 @app.route("/")
@@ -95,18 +108,22 @@ def health_check():
     db_version = None
     items_count = 0
 
+    conn = None
     try:
         conn = get_db_connection(max_retries=2, delay=1)
+        ensure_schema(conn)
         with conn.cursor() as cur:
             cur.execute("SELECT version();")
             db_version = cur.fetchone()["version"]
-            
+
             cur.execute("SELECT count(*) as total FROM items;")
             items_count = cur.fetchone()["total"]
-        conn.close()
         db_connected = True
     except Exception as e:
         db_version = f"Error al consultar BD: {str(e)}"
+    finally:
+        if conn:
+            conn.close()
 
     return jsonify({
         "status": "healthy" if db_connected else "degraded",
@@ -136,17 +153,18 @@ def health_check():
 @app.route("/api/items", methods=["GET"])
 def get_items():
     """Operación de LECTURA (Ida y vuelta hacia Contenedor 2)."""
+    conn = None
     try:
         conn = get_db_connection()
+        ensure_schema(conn)
         with conn.cursor() as cur:
             cur.execute("""
-                SELECT id, titulo, descripcion, host_origen, 
-                       to_char(creado_en, 'YYYY-MM-DD HH24:MI:SS') as creado_en 
-                FROM items 
+                SELECT id, titulo, descripcion, host_origen,
+                       to_char(creado_en, 'YYYY-MM-DD HH24:MI:SS') as creado_en
+                FROM items
                 ORDER BY id DESC;
             """)
             items = cur.fetchall()
-        conn.close()
         return jsonify({
             "mensaje": "Lectura exitosa desde el contenedor db (PostgreSQL)",
             "origen_datos": f"Servicio '{DB_HOST}' en red Docker",
@@ -155,6 +173,9 @@ def get_items():
         }), 200
     except Exception as e:
         return jsonify({"error": f"Error al leer datos del contenedor 'db': {str(e)}"}), 500
+    finally:
+        if conn:
+            conn.close()
 
 @app.route("/api/items", methods=["POST"])
 def create_item():
@@ -170,8 +191,10 @@ def create_item():
 
     hostname = socket.gethostname()
 
+    conn = None
     try:
         conn = get_db_connection()
+        ensure_schema(conn)
         with conn.cursor() as cur:
             cur.execute("""
                 INSERT INTO items (titulo, descripcion, host_origen) 
@@ -181,7 +204,6 @@ def create_item():
             """, (titulo, descripcion, hostname))
             nuevo_registro = cur.fetchone()
             conn.commit()
-        conn.close()
 
         return jsonify({
             "mensaje": "Escritura exitosa en el contenedor db (PostgreSQL)",
@@ -190,6 +212,9 @@ def create_item():
         }), 201
     except Exception as e:
         return jsonify({"error": f"Error al escribir datos en el contenedor 'db': {str(e)}"}), 500
+    finally:
+        if conn:
+            conn.close()
 
 if __name__ == "__main__":
     # Inicializar la base de datos al arrancar
