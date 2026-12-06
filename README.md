@@ -345,9 +345,26 @@ curl -s http://localhost:5000/api/items | jq .
 
 ---
 
-## 🤖 Pipeline Secundario: GitHub Actions
+## ☁️ Servicios de CI en la Nube
 
-Además del pipeline primario en Jenkins, el proyecto conserva el flujo de GitHub Actions en [`.github/workflows/ci.yml`](.github/workflows/ci.yml) para validación automática en la nube en cada `push` o `pull_request`.
+Además de Jenkins, el proyecto se construye y prueba en dos servicios de CI en la nube. Ambos ejecutan el mismo script, [`scripts/ci/pipeline.sh`](scripts/ci/pipeline.sh), que construye las imágenes `app` y `db`, levanta los contenedores, ejecuta pytest, verifica la comunicación con el servicio `db` y hace una prueba de ida y vuelta (POST y GET).
+
+| Servicio | Configuración | Cuándo se ejecuta | Qué hace |
+| :--- | :--- | :--- | :--- |
+| **CircleCI** | [`.circleci/config.yml`](.circleci/config.yml) | Cada `push` y `pull_request` | Build, despliegue y pruebas |
+| **GitHub Actions** | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Cada `push` y `pull_request` a `main`, y cada tag `v*` | Build, despliegue y pruebas; en `main` y en los tags publica las imágenes en GitHub Container Registry |
+
+Imágenes publicadas:
+
+```bash
+# Última versión de la rama main
+docker pull ghcr.io/ronaldo1124/microservicios-app:main
+docker pull ghcr.io/ronaldo1124/microservicios-db:main
+# Versiones publicadas con tag (por ejemplo, 3.0.0 o latest)
+docker pull ghcr.io/ronaldo1124/microservicios-app:latest
+```
+
+El historial de versiones está en [`CHANGELOG.md`](CHANGELOG.md).
 
 ---
 

@@ -1,0 +1,31 @@
+# ==============================================================================
+# CircleCI - Primer servicio de CI en la nube
+# Construye las dos imágenes, levanta los contenedores y ejecuta las pruebas
+# en cada push y pull request.
+# ==============================================================================
+version: 2.1
+
+jobs:
+  build-and-test:
+    # Máquina virtual con Docker y Docker Compose (necesario para levantar
+    # los dos contenedores y publicar sus puertos en localhost).
+    machine:
+      image: ubuntu-2404:current
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Versiones de las herramientas
+          command: |
+            docker version --format 'Docker {{.Server.Version}}'
+            docker compose version
+            command -v jq > /dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq jq)
+            jq --version
+      - run:
+          name: Pipeline (build, despliegue y pruebas)
+          command: IMAGE_TAG="circleci-${CIRCLE_BUILD_NUM}" bash scripts/ci/pipeline.sh
+
+workflows:
+  ci:
+    jobs:
+      - build-and-test
