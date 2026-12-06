@@ -199,7 +199,7 @@ Cumpliendo con las directrices de seguridad de la rúbrica (**cero contraseñas 
 ### Configuración del Job Pipeline y Disparador Poll SCM
 
 1. En el panel principal de Jenkins, haz clic en **Nueva Tarea (New Item)**.
-2. Ingresa el nombre `docker-microservicios-pipeline` y selecciona el tipo **Pipeline**.
+2. Ingresa el nombre `pipeline-microservicios` y selecciona el tipo **Pipeline**.
 3. En la sección **Disparadores de ejecuciones (Build Triggers)**:
    - Marca la casilla: **Consultar repositorio (Poll SCM)**.
    - Configura el horario cron: `H/5 * * * *` (revisa el repositorio cada 5 minutos en busca de nuevos commits).
@@ -210,6 +210,16 @@ Cumpliendo con las directrices de seguridad de la rúbrica (**cero contraseñas 
    - Branch Specifier: `*/main`
    - Script Path: `Jenkinsfile`
 5. Guarda la configuración.
+
+> **Nota:** Poll SCM solo consulta los repositorios que el último build descargó con `checkout scm`. Si un build falla antes de esa etapa (por ejemplo, porque el Jenkinsfile no compila), el siguiente build debe lanzarse manualmente; a partir de ahí el disparo automático funciona con cada commit.
+
+### Historial de Ejecuciones del Pipeline
+
+| Build | Disparo | Resultado | Descripción |
+|-------|---------|-----------|-------------|
+| #1 | Manual | Fallido | El Jenkinsfile no compilaba: el uso de `'''` dentro de los bloques `sh` cerraba el string de Groovy. |
+| #2 | Manual | Exitoso | Corrección aplicada: validación con `jq`, imágenes `microservicios-app` y `microservicios-db` etiquetadas por build y sin contraseña de respaldo. |
+| #3 | Automático (Poll SCM) | — | Disparado por el commit que agrega este historial, como evidencia de la integración con GitHub. |
 
 ### Anatomía del Jenkinsfile Declarativo
 
