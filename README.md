@@ -1,14 +1,15 @@
-# Microservicios con Docker y Pipeline CI/CD con Jenkins
-## Entregas Proyecto 1 (Escenario 3) y Proyecto 2 (Escenario 5)
+# Microservicios con Docker y Pipeline CI/CD con Jenkins, CircleCI y GitHub Actions
+## Entregas Proyecto 1 (Escenario 3), Proyecto 2 (Escenario 5) y Entrega Final (Escenario 7)
 
 [![CI Docker Pipeline](https://github.com/ronaldo1124/docker-comunicacion-microservicios/actions/workflows/ci.yml/badge.svg)](https://github.com/ronaldo1124/docker-comunicacion-microservicios/actions/workflows/ci.yml)
-![Jenkins](https://img.shields.io/badge/Jenkins-LTS-D24939?logo=jenkins&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-24.0+-2496ED?logo=docker&logoColor=white)
+[![CircleCI](https://dl.circleci.com/status-badge/img/gh/ronaldo1124/docker-comunicacion-microservicios/tree/main.svg?style=shield)](https://dl.circleci.com/status-badge/redirect/gh/ronaldo1124/docker-comunicacion-microservicios/tree/main)
+![Jenkins](https://img.shields.io/badge/Jenkins-2.580.3_LTS-D24939?logo=jenkins&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-29.10-2496ED?logo=docker&logoColor=white)
 ![Docker Compose](https://img.shields.io/badge/Docker_Compose-v2-blue?logo=docker&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.11--slim-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16--alpine-336791?logo=postgresql&logoColor=white)
 ![Pytest](https://img.shields.io/badge/Pytest-8.2.2-0A9EDC?logo=pytest&logoColor=white)
-![Status](https://img.shields.io/badge/Entrega_2-Completa_y_Verificada-success)
+![GHCR](https://img.shields.io/badge/GHCR-microservicios--app_|_microservicios--db-2088FF?logo=github&logoColor=white)
 
 > **Institución Universitaria Politécnico Grancolombiano**  
 > **Facultad de Ingeniería, Diseño e Innovación**  
@@ -17,7 +18,9 @@
 > - **Sebastián Salazar Urrego** (`ssalazaru@poligran.edu.co`)  
 > - **Santiago Quintana Alvarado** (`squintana@poligran.edu.co`)  
 > - **Ronaldo Andrés Bautista Ruiz** (`ranbautista@poligran.edu.co`) | GitHub: [@ronaldo1124](https://github.com/ronaldo1124)  
-> **Escenarios:** Proyecto 1 (Escenario 3) & Proyecto 2 (Escenario 5)  
+> **Escenarios:** Proyecto 1 (Escenario 3), Proyecto 2 (Escenario 5) y Entrega Final (Escenario 7)  
+>
+> **Enlaces:** [GitHub Actions](https://github.com/ronaldo1124/docker-comunicacion-microservicios/actions) · [CircleCI](https://app.circleci.com/pipelines/github/ronaldo1124/docker-comunicacion-microservicios) · [Imágenes en GHCR](https://github.com/ronaldo1124?tab=packages&repo_name=docker-comunicacion-microservicios) · [CHANGELOG](CHANGELOG.md) · [Solución de problemas](docs/SOLUCION_DE_PROBLEMAS.md) · [Comparación de herramientas](docs/COMPARACION_HERRAMIENTAS.md)  
 
 ---
 
@@ -40,7 +43,7 @@
   - [Buenas Prácticas y Seguridad de la Aplicación](#buenas-prácticas-y-seguridad-de-la-aplicación)
   - [Demostración de Persistencia de Datos (Volumen)](#demostración-de-persistencia-de-datos-volumen)
 - [Comprobación Rápida de Comunicación (Manual y Scripts)](#-comprobación-rápida-de-comunicación-manual-y-scripts)
-- [Pipeline Secundario: GitHub Actions](#-pipeline-secundario-github-actions)
+- [Servicios de CI en la Nube](#️-servicios-de-ci-en-la-nube)
 - [Tabla Consolidada de Comandos](#-tabla-consolidada-de-comandos)
 - [Integrantes del Equipo](#-integrantes-del-equipo)
 
@@ -52,6 +55,7 @@ Este proyecto integra una solución empresarial completa de **Microservicios Con
 
 1. **Escenario 3 (Entrega 1):** Orquestación de dos microservicios (`app` en Flask y `db` en PostgreSQL 16) aislados en una red Bridge privada (`red_interna_proyecto`), demostrando la comunicación obligatoria mediante el **nombre de servicio** (`db`) y la persistencia en volúmenes Docker.
 2. **Escenario 5 (Entrega 2):** Despliegue de un servidor **Jenkins Controller** contenerizado bajo el patrón **Docker-out-of-Docker (DooD)**, el cual ejecuta un pipeline declarativo (`Jenkinsfile`) con disparador automatizado (`pollSCM`), gestión de credenciales encriptadas, construcción sin caché de ambos microservicios, ejecución de suite de pruebas con `pytest` y validación de conectividad inter-contenedor.
+3. **Escenario 7 (Entrega final):** Integración con dos servicios de CI en la nube que construyen y prueban en cada `push` y `pull_request`: **CircleCI** y **GitHub Actions**, este último con publicación de las imágenes en **GitHub Container Registry**. Historial de versiones con tags semánticos en [`CHANGELOG.md`](CHANGELOG.md), guía de [solución de problemas](docs/SOLUCION_DE_PROBLEMAS.md) y [comparación de herramientas](docs/COMPARACION_HERRAMIENTAS.md).
 
 ---
 
@@ -59,9 +63,11 @@ Este proyecto integra una solución empresarial completa de **Microservicios Con
 
 ```text
 docker-comunicacion-microservicios/
+├── .circleci/
+│   └── config.yml                     # CircleCI: build, despliegue y pruebas
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                     # Pipeline secundario en GitHub Actions
+│       └── ci.yml                     # GitHub Actions: pruebas y publicación en GHCR
 ├── app/
 │   ├── src/
 │   │   ├── main.py                    # API Flask, rutas REST y diagnóstico de red
@@ -73,14 +79,25 @@ docker-comunicacion-microservicios/
 │   ├── .dockerignore                  # Exclusiones de construcción de imagen
 │   ├── Dockerfile                     # Imagen optimizada python:3.11-slim (no root)
 │   └── requirements.txt               # Dependencias fijas (Flask, psycopg2, pytest)
+├── db/
+│   ├── Dockerfile                     # Imagen propia sobre postgres:16-alpine
+│   └── init.sql                       # Esquema inicial (tabla items)
+├── docs/
+│   ├── COMPARACION_HERRAMIENTAS.md    # Jenkins vs CircleCI vs GitHub Actions
+│   └── SOLUCION_DE_PROBLEMAS.md       # Problemas reales: causa, solución y prevención
 ├── jenkins/
 │   └── Dockerfile                     # Jenkins LTS + Docker CLI + Compose Plugin
+├── scripts/
+│   └── ci/
+│       └── pipeline.sh                # Pipeline común de CircleCI y GitHub Actions
 ├── tests/
 │   ├── __init__.py
 │   └── test_app.py                    # Reenvío de suite de pruebas desde raíz
 ├── .env.example                       # Plantilla de variables de entorno (sin secretos)
 ├── .env                               # Variables locales protegidas (ignorado en Git)
+├── .gitattributes                     # Finales de línea LF para scripts de shell
 ├── .gitignore                         # Exclusión de archivos sensibles y temporales
+├── CHANGELOG.md                       # Historial de versiones (versionado semántico)
 ├── docker-compose.jenkins.yml         # Orquestación del servidor Jenkins (DooD)
 ├── docker-compose.yml                 # Orquestación de app y base de datos PostgreSQL
 ├── Jenkinsfile                        # Pipeline CI declarativo oficial (Entrega 2)
