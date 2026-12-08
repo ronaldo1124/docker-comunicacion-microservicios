@@ -94,9 +94,20 @@ El `Jenkinsfile` también declara el disparador (`triggers { pollSCM('H/5 * * * 
 
 ## 6. Etapas del pipeline
 
+```mermaid
+flowchart TD
+    T(["Commit nuevo (Poll SCM) o Build Now"]) --> A["Checkout"]
+    A --> B["Environment Setup & Lint"]
+    B --> C["Build: imágenes microservicios-app y microservicios-db"]
+    C --> D["Deploy Services"]
+    D --> E["Test: pytest, servicio db, POST y GET"]
+    E --> P["post always: docker compose down -v"]
+    P --> R{"¿Todas las etapas pasaron?"}
+    R -- Sí --> S["post success: mensaje de pipeline completado"]
+    R -- No --> F["post failure: docker compose logs"]
 ```
-Checkout → Environment Setup & Lint → Build → Deploy Services → Test → post
-```
+
+Si una etapa falla, Jenkins no ejecuta las siguientes y pasa directo al bloque `post`.
 
 | Etapa | Qué hace |
 |---|---|
