@@ -14,6 +14,16 @@ Criterio de versiones del proyecto:
 
 ## [Sin publicar]
 
+### Agregado
+- Guía de la Fase 2 (`docs/JENKINS.md`): instalación de Jenkins, credencial, job, etapas del pipeline e
+  historial de builds.
+- Archivo de opiniones del equipo (`docs/OPINIONES.md`), donde cada integrante agrega su opinión sobre las
+  herramientas con un commit desde su cuenta.
+
+### Cambiado
+- README: tabla de integrantes con la fase y la responsabilidad de cada uno, su usuario de GitHub y enlaces a la
+  guía de Jenkins y a las opiniones.
+
 ## [3.0.0] - 2026-12-08 - Entrega final: servicios de CI en la nube
 
 ### Agregado
