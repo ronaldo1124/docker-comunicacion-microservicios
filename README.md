@@ -20,7 +20,7 @@
 > - **Ronaldo Andrés Bautista Ruiz** (`ranbautista@poligran.edu.co`) | GitHub: [@ronaldo1124](https://github.com/ronaldo1124)  
 > **Escenarios:** Proyecto 1 (Escenario 3), Proyecto 2 (Escenario 5) y Entrega Final (Escenario 7)  
 >
-> **Enlaces:** [GitHub Actions](https://github.com/ronaldo1124/docker-comunicacion-microservicios/actions) · [CircleCI](https://app.circleci.com/pipelines/github/ronaldo1124/docker-comunicacion-microservicios) · [Imágenes en GHCR](https://github.com/ronaldo1124?tab=packages&repo_name=docker-comunicacion-microservicios) · [CHANGELOG](CHANGELOG.md) · [Solución de problemas](docs/SOLUCION_DE_PROBLEMAS.md) · [Comparación de herramientas](docs/COMPARACION_HERRAMIENTAS.md)  
+> **Enlaces:** [GitHub Actions](https://github.com/ronaldo1124/docker-comunicacion-microservicios/actions) · [CircleCI](https://app.circleci.com/pipelines/github/ronaldo1124/docker-comunicacion-microservicios) · [Imágenes en GHCR](https://github.com/ronaldo1124?tab=packages&repo_name=docker-comunicacion-microservicios) · [CHANGELOG](CHANGELOG.md) · [Guía de Jenkins](docs/JENKINS.md) · [Solución de problemas](docs/SOLUCION_DE_PROBLEMAS.md) · [Comparación de herramientas](docs/COMPARACION_HERRAMIENTAS.md)  
 
 ---
 
@@ -84,6 +84,8 @@ docker-comunicacion-microservicios/
 │   └── init.sql                       # Esquema inicial (tabla items)
 ├── docs/
 │   ├── COMPARACION_HERRAMIENTAS.md    # Jenkins vs CircleCI vs GitHub Actions
+│   ├── JENKINS.md                     # Guía de la Fase 2: instalación y pipeline de Jenkins
+│   ├── OPINIONES.md                   # Opinión de cada integrante sobre las herramientas
 │   └── SOLUCION_DE_PROBLEMAS.md       # Problemas reales: causa, solución y prevención
 ├── jenkins/
 │   └── Dockerfile                     # Jenkins LTS + Docker CLI + Compose Plugin
@@ -406,9 +408,13 @@ El historial de versiones está en [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 👨‍💻 Integrantes del Equipo
 
-* **Sebastián Salazar Urrego** — `ssalazaru@poligran.edu.co`
-* **Santiago Quintana Alvarado** — `squintana@poligran.edu.co`
-* **Ronaldo Andrés Bautista Ruiz** — `ranbautista@poligran.edu.co` | GitHub: [@ronaldo1124](https://github.com/ronaldo1124)
+| Integrante | Fase | Responsabilidad | GitHub |
+| :--- | :--- | :--- | :--- |
+| **Ronaldo Andrés Bautista Ruiz** — `ranbautista@poligran.edu.co` | Fase 1 (Escenario 3) | Contenedores, Docker Compose, red, volumen y secretos; administración del repositorio | [@ronaldo1124](https://github.com/ronaldo1124) |
+| **Sebastián Salazar Urrego** — `ssalazaru@poligran.edu.co` | Fase 2 (Escenario 5) | Jenkins en contenedor, Jenkinsfile y disparo automático ([guía](docs/JENKINS.md)) | [@Seb8a2s](https://github.com/Seb8a2s) |
+| **Santiago Quintana Alvarado** — `squintana@poligran.edu.co` | Fase 3 (Escenario 7) | CI en la nube, CHANGELOG, solución de problemas, comparación y demostración de fallo y corrección | [@iLAMBOX](https://github.com/iLAMBOX) |
+
+Las opiniones de cada integrante sobre las herramientas están en [`docs/OPINIONES.md`](docs/OPINIONES.md).
 
 * **Programa:** Ingeniería de Sistemas  
 * **Institución:** Institución Universitaria Politécnico Grancolombiano  
