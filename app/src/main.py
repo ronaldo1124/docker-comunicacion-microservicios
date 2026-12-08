@@ -15,6 +15,7 @@ DB_NAME = os.getenv("DB_NAME", "proyectodb")
 DB_USER = os.getenv("DB_USER", "postgres_user")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 APP_PORT = int(os.getenv("APP_PORT", 5000))
+APP_VERSION = "3.1.0"
 
 def get_db_connection(max_retries=5, delay=2):
     """Establece conexión con el contenedor de base de datos usando el nombre de servicio 'db'."""
@@ -127,6 +128,7 @@ def health_check():
 
     return jsonify({
         "status": "healthy" if db_connected else "degraded",
+        "version_app": APP_VERSION,
         "contenedor_origen": {
             "servicio": "app",
             "hostname": hostname
