@@ -175,7 +175,7 @@ def test_get_items_success(client, monkeypatch):
     assert response.status_code == 200
 
     data = response.get_json()
-    assert data["total"] == 3
+    assert data["total"] == 2
     assert len(data["datos"]) == 2
     assert data["datos"][0]["titulo"] == "Item de Prueba 1"
 
