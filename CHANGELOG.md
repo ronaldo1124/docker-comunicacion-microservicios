@@ -12,7 +12,9 @@ Criterio de versiones del proyecto:
 - **MENOR (Y):** funcionalidad nueva compatible dentro de una entrega.
 - **PARCHE (Z):** correcciones de errores o de seguridad sin funcionalidad nueva.
 
-## [Sin publicar] - Entrega 3: servicios de CI en la nube
+## [Sin publicar]
+
+## [3.0.0] - 2026-12-08 - Entrega final: servicios de CI en la nube
 
 ### Agregado
 - CircleCI como primer servicio de CI en la nube (`.circleci/config.yml`): construye las dos imágenes, levanta
@@ -23,9 +25,21 @@ Criterio de versiones del proyecto:
   del servicio `db` y prueba de ida y vuelta, usado por CircleCI y GitHub Actions.
 - Este `CHANGELOG.md` y los tags de versión de las entregas anteriores.
 - `.gitattributes` para que los scripts de shell conserven finales de línea LF.
+- Guía de solución de problemas (`docs/SOLUCION_DE_PROBLEMAS.md`) con síntoma, causa, solución, prevención y
+  evidencia de nueve problemas reales.
+- Comparación de Jenkins, CircleCI y GitHub Actions con tiempos medidos (`docs/COMPARACION_HERRAMIENTAS.md`).
 
 ### Cambiado
 - GitHub Actions ahora ejecuta pytest dentro del contenedor de la aplicación y usa el script común.
+- README actualizado para la entrega final: insignias de CircleCI y GHCR, enlaces a los servicios de CI y nueva
+  estructura del repositorio.
+- Mensaje final del Jenkinsfile sin referencia a una entrega concreta.
+
+### Verificado
+- Demostración de detección de fallos: el commit `8fae47e` cambió a propósito un valor esperado en
+  `test_get_items_success` y Jenkins (build #8), CircleCI y GitHub Actions (#17) quedaron en rojo; la
+  publicación en GHCR se omitió. El commit `114b618` restauró el valor y los tres servicios volvieron a verde
+  (Jenkins #9, GitHub Actions #18).
 
 ### Seguridad
 - GitHub Actions ya no tiene una contraseña de respaldo escrita en el código: usa el secreto `DB_PASSWORD` o,
@@ -85,7 +99,8 @@ Criterio de versiones del proyecto:
   ejecuciones.
 - Espera activa y reintentos para el arranque de la aplicación Flask en el pipeline.
 
-[Sin publicar]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v2.1.0...HEAD
+[Sin publicar]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v1.0.0...v1.0.1

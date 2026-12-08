@@ -239,7 +239,7 @@ pipeline {
         success {
             echo '=================================================='
             echo ' [POST - SUCCESS] Pipeline Completado con Éxito'
-            echo ' Todos los criterios técnicos de Entrega 2 aprobados.'
+            echo ' Build, despliegue y pruebas aprobados.'
             echo '=================================================='
         }
         failure {
