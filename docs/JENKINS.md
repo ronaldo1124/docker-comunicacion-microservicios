@@ -118,6 +118,21 @@ Si una etapa falla, Jenkins no ejecuta las siguientes y pasa directo al bloque `
 | **Test** | 1) Ejecuta `pytest tests/test_app.py -v` dentro del contenedor de la app. 2) Consulta `/api/health` y valida con `jq` que el servicio configurado sea `db` y que no se use `localhost`. 3) Hace un **POST** a `/api/items` y un **GET** para comprobar que el registro quedó guardado. |
 | **post** | `always`: `docker compose down -v` para limpiar contenedores y volúmenes. `success`: mensaje de pipeline completado. `failure`: `docker compose logs` para diagnosticar. |
 
+### Variables de entorno del pipeline
+
+El bloque `environment` del `Jenkinsfile` define estas variables. La etapa *Environment Setup & Lint* agrega `DB_PASSWORD` e `IMAGE_TAG` al archivo `.env`, y `docker-compose.yml` usa las variables para configurar los contenedores.
+
+| Variable | Valor | Uso |
+|---|---|---|
+| `DB_PASSWORD` | `credentials('DB_PASSWORD')` | Contraseña de PostgreSQL. Jenkins la enmascara (`****`) en la consola. |
+| `DB_HOST` | `db` | Nombre del servicio de base de datos en la red Docker. |
+| `DB_PORT` | `5432` | Puerto de PostgreSQL. |
+| `DB_EXTERNAL_PORT` | `5432` | Puerto de PostgreSQL publicado en el equipo. |
+| `DB_NAME` | `proyectodb` | Nombre de la base de datos. |
+| `DB_USER` | `postgres_user` | Usuario de PostgreSQL. |
+| `APP_PORT` | `5000` | Puerto de la app Flask publicado en el equipo. |
+| `IMAGE_TAG` | Número del build (`BUILD_NUMBER`) | Etiqueta de las imágenes `microservicios-app` y `microservicios-db`. |
+
 ## 7. Cómo saber si un build fue automático
 
 - En la página de cada build, Jenkins muestra quién lo lanzó: **"Started by an SCM change"** si lo disparó Poll SCM al detectar un commit nuevo, o **"Started by user …"** si se lanzó a mano con *Build Now*.
