@@ -1,7 +1,7 @@
 # Opiniones del equipo sobre las herramientas
 
-Cada integrante escribe aquí, con sus propias palabras, su opinión sobre las herramientas usadas en el proyecto
-(Docker, Jenkins, CircleCI y GitHub Actions). Cada uno agrega su sección con un commit desde su cuenta.
+Opinión de cada integrante, con sus propias palabras, sobre las herramientas usadas en el proyecto
+(Docker, Jenkins, CircleCI y GitHub Actions).
 
 ## Ronaldo Andrés Bautista Ruiz (Fase 1)
 
@@ -13,8 +13,17 @@ entorno real.
 
 ## Sebastián Salazar Urrego (Fase 2)
 
-_Pendiente: Sebastián agrega su opinión._
+Como integrante del equipo, considero que este trabajo fue una experiencia muy enriquecedora, ya que nos permitió
+poner en práctica los conocimientos adquiridos sobre Docker, Jenkins e integración continua. Durante el desarrollo
+enfrentamos diferentes dificultades que nos ayudaron a aprender a solucionar errores, trabajar en equipo y
+comprender la importancia de automatizar los procesos de construcción y pruebas. En general, considero que logramos
+un buen resultado y fortalecimos nuestras habilidades técnicas y de colaboración.
 
 ## Santiago Quintana Alvarado (Fase 3)
 
-_Pendiente: Santiago agrega su opinión._
+Trabajar con los servicios en la nube como CircleCI y GitHub Actions fue la parte que más me llamó la atención del
+proyecto, porque al hacer cualquier cambio en el repositorio se ejecutaban de forma automática y en cuestión de
+segundos mostraban si todo pasaba bien o si había algún error. Me gustó poder comparar ambas opciones y comprobar
+lo práctico que es no depender de tener un equipo encendido para validar el proyecto. En general fue una muy buena
+experiencia que nos ayudó a entender mejor cómo funciona la automatización en la nube y a documentar todo el
+proceso de forma ordenada.

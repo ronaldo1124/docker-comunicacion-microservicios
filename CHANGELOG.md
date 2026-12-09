@@ -14,11 +14,15 @@ Criterio de versiones del proyecto:
 
 ## [Sin publicar]
 
+## [3.1.0] - 2026-12-08 - Documentación por fase y versión en el health check
+
 ### Agregado
+- `GET /api/health` devuelve el campo `version_app` con la versión de la aplicación (`3.1.0`).
+- Diagrama del flujo del pipeline y variables de entorno de Jenkins en `docs/JENKINS.md`.
 - Guía de la Fase 2 (`docs/JENKINS.md`): instalación de Jenkins, credencial, job, etapas del pipeline e
   historial de builds.
-- Archivo de opiniones del equipo (`docs/OPINIONES.md`), donde cada integrante agrega su opinión sobre las
-  herramientas con un commit desde su cuenta.
+- Archivo de opiniones del equipo (`docs/OPINIONES.md`) con la opinión de los tres integrantes sobre las
+  herramientas.
 
 ### Cambiado
 - README: tabla de integrantes con la fase y la responsabilidad de cada uno, su usuario de GitHub y enlaces a la
@@ -109,7 +113,8 @@ Criterio de versiones del proyecto:
   ejecuciones.
 - Espera activa y reintentos para el arranque de la aplicación Flask en el pipeline.
 
-[Sin publicar]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v3.0.0...HEAD
+[Sin publicar]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v2.1.0...v3.0.0
 [2.1.0]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/ronaldo1124/docker-comunicacion-microservicios/compare/v1.0.1...v2.0.0
